@@ -667,22 +667,36 @@ class Game:
 
                 self.draw_text(item.name, item_rect.centerx, y + 25, WHITE, "small", center=True)
 
-                desc_words = item.description.split()
                 desc_lines = []
+                max_width = item_width - 20
                 current_line = ""
-                for word in desc_words:
-                    test_line = current_line + word + " "
+
+                for char in item.description:
+                    test_line = current_line + char
                     text_surface = self.fonts["tiny"].render(test_line, True, WHITE)
-                    if text_surface.get_width() > item_width - 20:
-                        desc_lines.append(current_line)
-                        current_line = word + " "
+
+                    if text_surface.get_width() > max_width:
+                        if current_line:
+                            desc_lines.append(current_line)
+                        current_line = char
                     else:
                         current_line = test_line
+
                 if current_line:
                     desc_lines.append(current_line)
 
                 line_y = y + 55
-                for line in desc_lines[:3]:
+                max_lines = 3
+                available_height = item_height - 65
+
+                for idx, line in enumerate(desc_lines[:max_lines]):
+                    if idx == max_lines - 1 and len(desc_lines) > max_lines:
+                        test_surface = self.fonts["tiny"].render(line, True, WHITE)
+                        while test_surface.get_width() > max_width - 30:
+                            line = line[:-1]
+                            test_surface = self.fonts["tiny"].render(line + "...", True, WHITE)
+                        line = line + "..."
+
                     if line_y < y + item_height - 10:
                         self.draw_text(line, x + 10, line_y, LIGHT_GRAY, "tiny")
                         line_y += 22
@@ -758,7 +772,7 @@ class Game:
                 self.handle_click()
 
             elif event.type == pygame.KEYDOWN:
-                self.handle_key_press(event.key)
+                self.handle_key_press(event.key, event.unicode if hasattr(event, 'unicode') else '')
 
     def handle_click(self):
         mouse_pos = pygame.mouse.get_pos()
@@ -1047,7 +1061,7 @@ class Game:
                         else:
                             self.game_state.inventory.select_item(item.id)
 
-    def handle_key_press(self, key):
+    def handle_key_press(self, key, unicode_char=''):
         if key == pygame.K_ESCAPE:
             if self.show_puzzle:
                 self.show_puzzle = False
@@ -1100,16 +1114,12 @@ class Game:
                 elif key == pygame.K_RETURN:
                     pass
                 else:
-                    try:
-                        char = pygame.key.name(key)
-                        if len(char) == 1:
-                            if puzzle.puzzle_type == "number":
-                                if char.isdigit():
-                                    self.puzzle_input += char
-                            else:
-                                self.puzzle_input += char
-                    except:
-                        pass
+                    if unicode_char and len(unicode_char) == 1:
+                        if puzzle.puzzle_type == "number":
+                            if unicode_char.isdigit():
+                                self.puzzle_input += unicode_char
+                        else:
+                            self.puzzle_input += unicode_char
 
     def start_new_game(self):
         self.game_state.scene_manager.change_scene("intro")
