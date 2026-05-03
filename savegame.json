@@ -1,0 +1,46 @@
+{
+  "save_time": "2026-05-03 14:02:33",
+  "current_scene": "library_entrance",
+  "inventory": {
+    "items": [
+      "torn_paper"
+    ],
+    "selected_item": null
+  },
+  "puzzles": {
+    "front_door_lock": {
+      "id": "front_door_lock",
+      "solved": false
+    },
+    "bookshelf_puzzle": {
+      "id": "bookshelf_puzzle",
+      "solved": false
+    },
+    "candle_combination": {
+      "id": "candle_combination",
+      "solved": false
+    },
+    "clock_repair": {
+      "id": "clock_repair",
+      "solved": false
+    },
+    "secret_door_key": {
+      "id": "secret_door_key",
+      "solved": false
+    },
+    "final_door_lock": {
+      "id": "final_door_lock",
+      "solved": false
+    },
+    "read_secret_letter": {
+      "id": "read_secret_letter",
+      "solved": false
+    }
+  },
+  "game_flags": {},
+  "current_dialogue_index": 0,
+  "visited_scenes": [
+    "library_entrance"
+  ],
+  "discovered_clues": []
+}

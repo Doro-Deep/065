@@ -83,16 +83,263 @@ class Game:
         self.buttons = []
 
     def _load_fonts(self):
-        try:
-            self.fonts["large"] = pygame.font.Font(None, FONT_SIZE_LARGE)
-            self.fonts["medium"] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
-            self.fonts["small"] = pygame.font.Font(None, FONT_SIZE_SMALL)
-            self.fonts["tiny"] = pygame.font.Font(None, FONT_SIZE_TINY)
-        except:
-            self.fonts["large"] = pygame.font.SysFont("simhei", FONT_SIZE_LARGE)
-            self.fonts["medium"] = pygame.font.SysFont("simhei", FONT_SIZE_MEDIUM)
-            self.fonts["small"] = pygame.font.SysFont("simhei", FONT_SIZE_SMALL)
-            self.fonts["tiny"] = pygame.font.SysFont("simhei", FONT_SIZE_TINY)
+        print("\n" + "=" * 75)
+        print("【字体系统初始化 - 智能检测】")
+        print("=" * 75)
+
+        pygame.font.init()
+
+        font_loaded = False
+        selected_font_name = None
+        using_chinese_font = False
+
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        print(f"\n📂 游戏目录: {current_dir}")
+
+        print("\n【步骤1】智能扫描游戏目录下的所有字体文件")
+        print("-" * 75)
+
+        all_font_files = []
+
+        for ext in ['*.ttf', '*.ttc', '*.otf']:
+            pattern = os.path.join(current_dir, ext)
+            try:
+                import glob
+                found = glob.glob(pattern)
+                all_font_files.extend(found)
+                if found:
+                    print(f"  发现 {len(found)} 个 {ext} 文件")
+            except Exception as e:
+                print(f"  搜索 {ext} 时出错: {e}")
+
+        font_files_to_check = [
+            "msyh.ttc", "msyh.ttf", "微软雅黑.ttc", "微软雅黑.ttf",
+            "simhei.ttf", "simhei.ttc", "黑体.ttf", "黑体.ttc",
+            "simsun.ttc", "simsun.ttf", "宋体.ttc", "宋体.ttf",
+            "simkai.ttf", "simkai.ttc", "楷体.ttf", "楷体.ttc",
+            "SourceHanSansCN-Regular.ttf", "SourceHanSansCN-Regular.otf",
+            "NotoSansSC-Regular.ttf", "NotoSansSC-Regular.otf",
+            "wqy-microhei.ttc", "wqy-zenhei.ttc",
+            "arialuni.ttf", "Arial Unicode.ttf",
+        ]
+
+        font_files_to_check = [f.lower() for f in font_files_to_check]
+
+        found_in_dir = []
+        for font_file in all_font_files:
+            basename = os.path.basename(font_file).lower()
+            if basename in font_files_to_check:
+                found_in_dir.append(font_file)
+                print(f"  ✅ 找到候选字体: {os.path.basename(font_file)}")
+
+        for font_path in found_in_dir:
+            try:
+                font_file = os.path.basename(font_path)
+                print(f"\n  🔍 尝试加载: {font_file}")
+
+                test_font = pygame.font.Font(font_path, 32)
+
+                test_chars = ["中", "文", "测", "试", "你", "好", "世", "界"]
+                all_supported = True
+                for char in test_chars:
+                    try:
+                        metrics = test_font.metrics(char)
+                        if not metrics or metrics[0] is None:
+                            all_supported = False
+                            break
+                    except:
+                        all_supported = False
+                        break
+
+                test_text = "中文测试"
+                test_surface = test_font.render(test_text, True, WHITE)
+
+                if test_surface and all_supported:
+                    self.fonts["large"] = pygame.font.Font(font_path, FONT_SIZE_LARGE)
+                    self.fonts["medium"] = pygame.font.Font(font_path, FONT_SIZE_MEDIUM)
+                    self.fonts["small"] = pygame.font.Font(font_path, FONT_SIZE_SMALL)
+                    self.fonts["tiny"] = pygame.font.Font(font_path, FONT_SIZE_TINY)
+
+                    selected_font_name = font_file
+                    font_loaded = True
+                    using_chinese_font = True
+                    print(f"  🎉 成功！从文件加载中文字体: {font_file}")
+                    break
+                else:
+                    print(f"  ⚠️  字体可能不支持中文，跳过")
+            except Exception as e:
+                print(f"  ❌ 加载失败: {type(e).__name__}: {e}")
+                continue
+
+        if not font_loaded:
+            print("\n【步骤2】尝试从系统字体目录复制（仅适用于 Windows）")
+            print("-" * 75)
+
+            windows_font_dirs = [
+                "C:\\Windows\\Fonts",
+                os.path.expandvars("%SystemRoot%\\Fonts"),
+            ]
+
+            system_fonts_to_try = [
+                "msyh.ttc", "msyh.ttf",
+                "simhei.ttf", "simhei.ttc",
+                "simsun.ttc", "simsun.ttf",
+            ]
+
+            copied = False
+            for font_dir in windows_font_dirs:
+                if os.path.exists(font_dir):
+                    print(f"  检查系统字体目录: {font_dir}")
+                    for font_name in system_fonts_to_try:
+                        src_path = os.path.join(font_dir, font_name)
+                        if os.path.exists(src_path):
+                            dst_path = os.path.join(current_dir, font_name)
+                            try:
+                                import shutil
+                                print(f"  📋 复制系统字体: {font_name} -> 游戏目录")
+                                shutil.copy2(src_path, dst_path)
+
+                                test_font = pygame.font.Font(dst_path, 32)
+                                test_surface = test_font.render("中文测试", True, WHITE)
+
+                                if test_surface:
+                                    self.fonts["large"] = pygame.font.Font(dst_path, FONT_SIZE_LARGE)
+                                    self.fonts["medium"] = pygame.font.Font(dst_path, FONT_SIZE_MEDIUM)
+                                    self.fonts["small"] = pygame.font.Font(dst_path, FONT_SIZE_SMALL)
+                                    self.fonts["tiny"] = pygame.font.Font(dst_path, FONT_SIZE_TINY)
+
+                                    selected_font_name = font_name
+                                    font_loaded = True
+                                    using_chinese_font = True
+                                    copied = True
+                                    print(f"  🎉 成功！已复制并加载系统字体: {font_name}")
+                                    break
+                            except Exception as e:
+                                print(f"  ❌ 复制失败: {type(e).__name__}: {e}")
+                                continue
+                    if copied:
+                        break
+
+        if not font_loaded:
+            print("\n【步骤3】尝试加载系统字体（SysFont）")
+            print("-" * 75)
+
+            CHINESE_FONT_NAMES = [
+                "simhei", "microsoftyahei", "msyh",
+                "simsun", "simkai", "stkaiti",
+                "microsoftjhenghei", "pmingliu",
+            ]
+
+            for font_name in CHINESE_FONT_NAMES:
+                try:
+                    print(f"  🔍 尝试系统字体: {font_name}... ", end="")
+
+                    test_font = pygame.font.SysFont(font_name, 32)
+
+                    if test_font:
+                        test_text = "中文测试"
+                        test_surface = test_font.render(test_text, True, WHITE)
+
+                        test_chars = ["中", "文", "测", "试"]
+                        all_supported = True
+                        for char in test_chars:
+                            try:
+                                metrics = test_font.metrics(char)
+                                if not metrics or metrics[0] is None:
+                                    all_supported = False
+                                    break
+                            except:
+                                all_supported = False
+                                break
+
+                        if test_surface and all_supported:
+                            self.fonts["large"] = pygame.font.SysFont(font_name, FONT_SIZE_LARGE)
+                            self.fonts["medium"] = pygame.font.SysFont(font_name, FONT_SIZE_MEDIUM)
+                            self.fonts["small"] = pygame.font.SysFont(font_name, FONT_SIZE_SMALL)
+                            self.fonts["tiny"] = pygame.font.SysFont(font_name, FONT_SIZE_TINY)
+
+                            selected_font_name = font_name
+                            font_loaded = True
+                            using_chinese_font = True
+                            print("✅ 成功！")
+                            break
+                        else:
+                            print("⚠️  可能不支持中文")
+                    else:
+                        print("❌ 加载失败")
+                except Exception as e:
+                    print(f"❌ 异常: {type(e).__name__}")
+                    continue
+
+        if not font_loaded:
+            print("\n【步骤4】使用默认字体（最后后备方案）")
+            print("-" * 75)
+            print("  ⚠️  警告：默认字体不支持中文，中文将显示为方框（□□□）")
+            print("")
+            print("  📌 【立即解决方案】")
+            print("  " + "=" * 60)
+            print("")
+            print("  方法1：从 Windows 系统复制字体（推荐，30秒完成）")
+            print("  ------------------------------------------------------------")
+            print("  1. 打开文件资源管理器")
+            print("  2. 进入: C:\\Windows\\Fonts")
+            print("  3. 找到以下文件之一：")
+            print("     - msyh.ttc （微软雅黑，推荐）")
+            print("     - simhei.ttf （黑体）")
+            print("     - simsun.ttc （宋体）")
+            print("  4. 右键点击 -> 复制")
+            print(f"  5. 粘贴到游戏目录: {current_dir}")
+            print("  6. 重新运行游戏")
+            print("")
+            print("  方法2：下载开源中文字体")
+            print("  ------------------------------------------------------------")
+            print("  推荐下载（免费可商用）：")
+            print("  - 思源黑体 (Source Han Sans)")
+            print("  - 思源宋体 (Source Han Serif)")
+            print("  - 站酷高端黑")
+            print("  - 文泉驿微米黑")
+            print("")
+            print("  下载地址：")
+            print("  - GitHub: https://github.com/adobe-fonts/source-han-sans")
+            print("  - 或搜索: \"思源黑体 ttf 下载\"")
+            print("")
+            print("  方法3：在你自己的 Windows 电脑上运行")
+            print("  ------------------------------------------------------------")
+            print("  Windows 10/11 默认都有微软雅黑字体")
+            print("  直接复制整个游戏文件夹到你的电脑运行即可")
+            print("")
+            print("  " + "=" * 60)
+
+            try:
+                self.fonts["large"] = pygame.font.Font(None, FONT_SIZE_LARGE)
+                self.fonts["medium"] = pygame.font.Font(None, FONT_SIZE_MEDIUM)
+                self.fonts["small"] = pygame.font.Font(None, FONT_SIZE_SMALL)
+                self.fonts["tiny"] = pygame.font.Font(None, FONT_SIZE_TINY)
+
+                selected_font_name = "Pygame 默认字体"
+                font_loaded = True
+                using_chinese_font = False
+                print("  ✅ 默认字体加载成功（但不支持中文）")
+            except Exception as e:
+                print(f"  ❌ 默认字体也失败: {e}")
+
+        if not font_loaded:
+            print("\n❌【严重错误】无法加载任何字体！")
+            print("请确保 Pygame 正确安装。")
+            raise Exception("Font initialization failed completely")
+
+        print("\n" + "=" * 75)
+        print("【字体初始化完成】")
+        print("=" * 75)
+        print(f"  📝 使用字体: {selected_font_name}")
+
+        if using_chinese_font:
+            print(f"  ✅ 状态: 中文字体已加载，中文应该能正常显示")
+            print(f"  🎮 现在可以开始游戏了！")
+        else:
+            print(f"  ❌ 状态: 使用默认字体，中文显示为方框")
+            print(f"  📌 请按照上面的【方法1】操作，30秒即可解决！")
+        print("=" * 75 + "\n")
 
     def draw_text(self, text, x, y, color=WHITE, font_size="medium", center=False):
         font = self.fonts.get(font_size, self.fonts["medium"])
